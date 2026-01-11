@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تحدي الأساطير | علي الأوجامي</title>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root { --primary: #00f2fe; --accent: #f093fb; --bg: #050510; }
+        body { margin: 0; font-family: 'Tajawal', sans-serif; background: var(--bg); color: white; overflow-x: hidden; }
+        .bg-glow { position: fixed; inset: 0; background: radial-gradient(circle at 50% 50%, #1a2a6c, #050510); z-index: -1; }
+
+        /* شاشة الدخول والاختيار */
+        .screen { position: fixed; inset: 0; background: var(--bg); z-index: 2000; display: flex; align-items: center; justify-content: center; flex-direction: column; text-align: center; }
+        .box { background: rgba(255,255,255,0.05); padding: 30px; border-radius: 20px; border: 2px solid var(--primary); width: 90%; max-width: 500px; box-shadow: 0 0 30px var(--primary); }
+        input { width: 85%; padding: 12px; margin: 10px 0; border-radius: 10px; border: none; font-size: 1.1rem; text-align: center; }
+        
+        /* قائمة التصنيفات */
+        .cat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 20px 0; }
+        .cat-item { padding: 15px; border: 1px solid var(--primary); border-radius: 10px; cursor: pointer; transition: 0.3s; background: rgba(255,255,255,0.02); }
+        .cat-item.selected { background: var(--primary); color: #000; font-weight: bold; transform: scale(1.05); }
+
+        /* البار العلوي */
+        .top-bar { display: flex; justify-content: space-around; align-items: center; padding: 15px; background: rgba(0,0,0,0.8); position: sticky; top: 0; z-index: 1000; border-bottom: 2px solid var(--primary); }
+        .team-box { text-align: center; padding: 10px 20px; border-radius: 12px; border: 2px solid #333; transition: 0.4s; min-width: 120px; }
+        .active { border-color: var(--primary); background: rgba(0, 242, 254, 0.1); box-shadow: 0 0 20px var(--primary); transform: scale(1.1); }
+        #timer { font-size: 2.5rem; font-weight: 900; color: #ff4b2b; text-shadow: 0 0 10px #ff4b2b; }
+
+        /* لوحة اللعبة */
+        .game-board { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; padding: 20px; max-width: 1200px; margin: auto; }
+        .header-cell { text-align: center; font-weight: 900; color: var(--accent); font-size: 1.1rem; padding: 10px 0; }
+        .q-cell { background: rgba(255,255,255,0.05); aspect-ratio: 1.2; display: flex; align-items: center; justify-content: center; border-radius: 10px; border: 1px solid #444; cursor: pointer; font-weight: bold; font-size: 1.5rem; color: var(--primary); transition: 0.3s; }
+        .q-cell:hover { background: var(--primary); color: #000; }
+        .q-cell.off { opacity: 0.1; pointer-events: none; }
+
+        /* مودال السؤال */
+        #modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.95); z-index: 3000; align-items: center; justify-content: center; }
+        .card { background: #0a0a15; width: 90%; max-width: 600px; padding: 35px; border-radius: 25px; border: 3px solid var(--primary); text-align: center; }
+        .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 25px; }
+        .btn-opt { background: rgba(255,255,255,0.05); padding: 18px; border-radius: 12px; border: 1px solid var(--primary); color: white; cursor: pointer; font-weight: bold; }
+        .btn-opt:hover { background: var(--primary); color: #000; }
+        .btn-go { background: var(--primary); color: #000; padding: 12px 40px; border: none; border-radius: 10px; font-weight: 900; cursor: pointer; font-size: 1.2rem; }
+    </style>
+</head>
+<body>
+
+<div class="bg-glow"></div>
+
+<div id="login-scr" class="screen">
+    <div class="box">
+        <h1 style="color:var(--primary); margin:0;">أَسْطُورَةُ التَّحَدِّي</h1>
+        <p style="color:var(--accent)">برمجة المطور: علي الأوجامي</p>
+        <input type="text" id="t1-name" placeholder="اسم الفريق الأول">
+        <input type="text" id="t2-name" placeholder="اسم الفريق الثاني">
+        <br><br>
+        <button class="btn-go" onclick="showCats()">التالي</button>
+    </div>
+</div>
+
+<div id="cats-scr" class="screen" style="display:none;">
+    <div class="box">
+        <h3>اختر (6) تصنيفات لبدء اللعبة:</h3>
+        <div class="cat-grid" id="cat-list"></div>
+        <button class="btn-go" id="start-btn" disabled onclick="initGame()">ابدأ المسابقة 🔥</button>
+    </div>
+</div>
+
+<div class="top-bar">
+    <div id="t1-ui" class="team-box active">
+        <div id="t1-label">الفريق 1</div><div id="t1-score" style="font-size:1.8rem;">0</div>
+    </div>
+    <div id="timer">60</div>
+    <div id="t2-ui" class="team-box">
+        <div id="t2-label">الفريق 2</div><div id="t2-score" style="font-size:1.8rem;">0</div>
+    </div>
+</div>
+
+<div class="game-board" id="board"></div>
+
+<div id="modal">
+    <div class="card">
+        <h3 id="m-cat" style="color:var(--accent); margin:0;"></h3>
+        <h2 id="m-q" style="font-size:1.8rem; margin:20px 0;"></h2>
+        <div class="opts" id="m-opts"></div>
+    </div>
+</div>
+
+<script>
+    const data = {
+        "سيارات": [
+            {q:"جنسية شركة تويوتا؟", o:["ألمانيا","اليابان","كوريا","الصين"], a:1},
+            {q:"شعار أودي كم حلقة؟", o:["3","4","5","2"], a:1},
+            {q:"شركة تنتج موستانج؟", o:["فورد","دودج","تويوتا","نيسان"], a:0},
+            {q:"تبريد المحرك وظيفة؟", o:["الدينامو","الرديتر","البواجي","الفلتر"], a:1},
+            {q:"أسرع سيارة في العالم؟", o:["فيراري","بوغاتي","باتاني","تسلا"], a:1},
+            {q:"شعار بورش يحتوي على؟", o:["أسد","حصان","صقر","ثور"], a:1}
+        ],
+        "إسلاميات": [
+            {q:"كم عدد أركان الإسلام؟", o:["3","5","4","6"], a:1},
+            {q:"أول مؤذن في الإسلام؟", o:["عمر","بلال","علي","حمزة"], a:1},
+            {q:"سورة قلب القرآن؟", o:["يس","الرحمن","الملك","الكهف"], a:0},
+            {q:"عدد سجدات القرآن؟", o:["12","15","14","10"], a:1},
+            {q:"أطول آية في القرآن؟", o:["الكرسي","الدين","الفتح","النور"], a:1},
+            {q:"نبي ابتلعه الحوت؟", o:["يوسف","يونس","نوح","موسى"], a:1}
+        ],
+        "كرة قدم": [
+            {q:"هداف الدوري السعودي التاريخي؟", o:["السومة","ماجد عبدالله","حمدالله","ناصر"], a:1},
+            {q:"كم آسيوية للهلال؟", o:["3","4","2","5"], a:1},
+            {q:"نادي ميسي حالياً؟", o:["برشلونة","باريس","إنتر ميامي","النصر"], a:2},
+            {q:"بطل مونديال 2018؟", o:["كرواتيا","فرنسا","ألمانيا","البرازيل"], a:1},
+            {q:"حارس الأخطبوط؟", o:["بوفون","كاسياس","ياشين","نوير"], a:2},
+            {q:"كرات ميسي الذهبية؟", o:["7","8","9","6"], a:1}
+        ],
+        "تقنية": [
+            {q:"عقل الكمبيوتر هو؟", o:["RAM","GPU","CPU","SSD"], a:2},
+            {q:"مؤسس فيسبوك؟", o:["بيل غيتس","مارك","إيلون","ستيف"], a:1},
+            {q:"أسرع وسيلة تخزين؟", o:["HDD","SSD NVMe","CD","Tape"], a:1},
+            {q:"حرف i في آيفون يرمز لـ؟", o:["Internet","Intelligent","Idea","Icon"], a:0},
+            {q:"لغة برمجة الذكاء؟", o:["HTML","Python","CSS","C++"], a:1},
+            {q:"انطلق أول آيفون عام؟", o:["2005","2007","2008","2010"], a:1}
+        ],
+        "عواصم": [
+            {q:"عاصمة اليابان؟", o:["سيول","طوكيو","بكين","بانكوك"], a:1},
+            {q:"عاصمة فرنسا؟", o:["لندن","روما","باريس","مدريد"], a:2},
+            {q:"عاصمة السعودية؟", o:["جدة","مكة","الرياض","الدمام"], a:2},
+            {q:"عاصمة مصر؟", o:["الإسكندرية","القاهرة","بورسعيد","أسوان"], a:1},
+            {q:"عاصمة إسبانيا؟", o:["برشلونة","مدريد","إشبيلية","فالنسيا"], a:1},
+            {q:"عاصمة بريطانيا؟", o:["باريس","لندن","برلين","روما"], a:1}
+        ],
+        "تاريخ": [
+            {q:"مكتشف أمريكا؟", o:["كولومبوس","ماجلان","كوك","دا غاما"], a:0},
+            {q:"عاصمة الأمويين؟", o:["بغداد","دمشق","القاهرة","مكة"], a:1},
+            {q:"قامت الثورة الفرنسية عام؟", o:["1789","1800","1914","1750"], a:0},
+            {q:"باني الأهرامات؟", o:["اليونان","المصريين","الفرس","الرومان"], a:1},
+            {q:"فاتح الأندلس؟", o:["خالد","طارق بن زياد","عمر","علي"], a:1},
+            {q:"أول الخلفاء الراشدين؟", o:["عمر","أبو بكر","عثمان","علي"], a:1}
+        ]
+    };
+
+    let team1 = {name:"", score:0}, team2 = {name:"", score:0}, selected = [], turn = 1, timer, timeLeft=60, steal=false, current;
+
+    function showCats() {
+        team1.name = document.getElementById('t1-name').value || "الفريق 1";
+        team2.name = document.getElementById('t2-name').value || "الفريق 2";
+        document.getElementById('login-scr').style.display = 'none';
+        document.getElementById('cats-scr').style.display = 'flex';
+        const list = document.getElementById('cat-list');
+        Object.keys(data).forEach(c => {
+            const d = document.createElement('div'); d.className = 'cat-item'; d.innerText = c;
+            d.onclick = () => {
+                if(d.classList.contains('selected')) { d.classList.remove('selected'); selected = selected.filter(x=>x!==c); }
+                else if(selected.length < 6) { d.classList.add('selected'); selected.push(c); }
+                document.getElementById('start-btn').disabled = selected.length !== 6;
+            };
+            list.appendChild(d);
+        });
+    }
+
+    function initGame() {
+        document.getElementById('cats-scr').style.display = 'none';
+        document.getElementById('t1-label').innerText = team1.name;
+        document.getElementById('t2-label').innerText = team2.name;
+        const b = document.getElementById('board');
+        selected.forEach(s => { const h = document.createElement('div'); h.className='header-cell'; h.innerText=s; b.appendChild(h); });
+        for(let r=0; r<6; r++) {
+            selected.forEach(s => {
+                const c = document.createElement('div'); c.className='q-cell'; c.innerText=(r+1)*100;
+                c.onclick = (e) => openQ(s, (r+1)*100, e.target);
+                b.appendChild(c);
+            });
+        }
+    }
+
+    function openQ(cat, val, el) {
+        current = { ...data[cat][(val/100)-1], val, el };
+        document.getElementById('modal').style.display = 'flex';
+        document.getElementById('m-cat').innerText = cat + " (" + val + ")";
+        document.getElementById('m-q').innerText = current.q;
+        const oDiv = document.getElementById('m-opts'); oDiv.innerHTML = '';
+        current.o.forEach((o, i) => {
+            const b = document.createElement('button'); b.className='btn-opt'; b.innerText=o; b.onclick=()=>check(i); oDiv.appendChild(b);
+        });
+        startT(60, false);
+    }
+
+    function startT(s, st) {
+        clearInterval(timer); timeLeft=s; steal=st;
+        document.getElementById('timer').innerText = timeLeft;
+        timer = setInterval(() => {
+            timeLeft--; document.getElementById('timer').innerText = timeLeft;
+            if(timeLeft <= 0) { clearInterval(timer); handleOut(); }
+        }, 1000);
+    }
+
+    function handleOut() {
+        if(!steal) { alert("انتهى الوقت! دور " + (turn==1?team2.name:team1.name) + " للسرقة (30ث)"); turn=turn==1?2:1; upUI(); startT(30, true); }
+        else { alert("ضاع السؤال!"); endQ(); }
+    }
+
+    function check(i) {
+        if(i === current.a) { let t = turn==1?team1:team2; t.score += current.val; alert("إجابة صحيحة! 🔥"); endQ(); }
+        else { alert("إجابة خاطئة! ❌"); if(!steal) handleOut(); else endQ(); }
+    }
+
+    function endQ() { clearInterval(timer); current.el.classList.add('off'); document.getElementById('modal').style.display='none'; upUI(); }
+    function upUI() {
+        document.getElementById('t1-score').innerText = team1.score; document.getElementById('t2-score').innerText = team2.score;
+        document.getElementById('t1-ui').className = turn==1?'team-box active':'team-box';
+        document.getElementById('t2-ui').className = turn==2?'team-box active':'team-box';
+    }
+</script>
+</body>
+</html>
